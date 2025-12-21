@@ -2,11 +2,17 @@ const nodemailer = require('nodemailer');
 
 const sendBookingEmails = async (bookingData) => {
   try {
+    // UPDATED TRANSPORTER: Uses Port 587 to avoid Render blocking
     const transporter = nodemailer.createTransport({
-      service: 'gmail', // or your email provider
+      host: 'smtp.gmail.com',
+      port: 587,
+      secure: false, // Must be false for port 587
       auth: {
         user: process.env.EMAIL_USER,
         pass: process.env.EMAIL_PASS
+      },
+      tls: {
+        rejectUnauthorized: false // Helps prevent SSL errors on cloud servers
       }
     });
 
@@ -53,10 +59,10 @@ const sendBookingEmails = async (bookingData) => {
     // Send both emails
     await transporter.sendMail(userMailOptions);
     await transporter.sendMail(adminMailOptions);
-    console.log("Emails sent successfully.");
+    console.log("✅ Emails sent successfully.");
 
   } catch (error) {
-    console.error("Email Error:", error);
+    console.error("❌ Email Error:", error.message);
     // We don't throw error here to ensure the booking is still saved even if email fails
   }
 };
