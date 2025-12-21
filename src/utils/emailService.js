@@ -2,7 +2,6 @@ const nodemailer = require('nodemailer');
 
 const sendBookingEmails = async (bookingData) => {
   try {
-    // UPDATED TRANSPORTER: Uses Port 587 to avoid Render blocking
     const transporter = nodemailer.createTransport({
       host: 'smtp.gmail.com',
       port: 587,
@@ -12,8 +11,14 @@ const sendBookingEmails = async (bookingData) => {
         pass: process.env.EMAIL_PASS
       },
       tls: {
-        rejectUnauthorized: false // Helps prevent SSL errors on cloud servers
-      }
+        ciphers: "SSLv3",
+        rejectUnauthorized: false
+      },
+      // ⬇️ THIS IS THE NEW FIX ⬇️
+      family: 4,              // Force IPv4 (fixes Render/Google timeout issues)
+      connectionTimeout: 10000, // Wait 10 seconds before giving up
+      logger: true,           // Log details to help us debug
+      debug: true             // Show debug info
     });
 
     // 1. Email to User (Confirmation)
@@ -38,7 +43,7 @@ const sendBookingEmails = async (bookingData) => {
     // 2. Email to Admin (Notification)
     const adminMailOptions = {
       from: `"Smith Studio System" <${process.env.EMAIL_USER}>`,
-      to: process.env.ADMIN_EMAIL, // Your email
+      to: process.env.ADMIN_EMAIL,
       subject: `NEW BOOKING: ${bookingData.service} - ${bookingData.name}`,
       html: `
         <div style="font-family: Arial, sans-serif;">
@@ -56,14 +61,13 @@ const sendBookingEmails = async (bookingData) => {
       `
     };
 
-    // Send both emails
+    console.log("Attempting to send emails...");
     await transporter.sendMail(userMailOptions);
     await transporter.sendMail(adminMailOptions);
     console.log("✅ Emails sent successfully.");
 
   } catch (error) {
     console.error("❌ Email Error:", error.message);
-    // We don't throw error here to ensure the booking is still saved even if email fails
   }
 };
 
