@@ -1,5 +1,5 @@
 const Booking = require('../models/Booking');
-const { sendBookingEmails } = require('../utils/emailService');
+//const { sendBookingEmails } = require('../utils/emailService');
 
 // @desc    Create a new booking
 // @route   POST /api/bookings
