@@ -2,26 +2,23 @@ const nodemailer = require('nodemailer');
 
 const sendBookingEmails = async (bookingData) => {
   try {
+    console.log("Attempting to connect to Gmail on Port 465 (SSL)...");
+
     const transporter = nodemailer.createTransport({
       host: 'smtp.gmail.com',
-      port: 587,
-      secure: false, // Must be false for port 587
+      port: 465,               // <--- CHANGE: Switching to SSL port
+      secure: true,            // <--- CHANGE: Must be TRUE for port 465
       auth: {
         user: process.env.EMAIL_USER,
         pass: process.env.EMAIL_PASS
       },
-      tls: {
-        ciphers: "SSLv3",
-        rejectUnauthorized: false
-      },
-      // ⬇️ THIS IS THE NEW FIX ⬇️
-      family: 4,              // Force IPv4 (fixes Render/Google timeout issues)
-      connectionTimeout: 10000, // Wait 10 seconds before giving up
-      logger: true,           // Log details to help us debug
-      debug: true             // Show debug info
+      // Keep these settings to help connection stability
+      family: 4,               
+      logger: true,
+      debug: true
     });
 
-    // 1. Email to User (Confirmation)
+    // 1. Email to User
     const userMailOptions = {
       from: `"Smith Studio" <${process.env.EMAIL_USER}>`,
       to: bookingData.email,
@@ -32,15 +29,14 @@ const sendBookingEmails = async (bookingData) => {
           <p>Hi ${bookingData.name},</p>
           <p>We have received your booking request for <strong>${bookingData.service}</strong>.</p>
           <p><strong>Date:</strong> ${bookingData.date}</p>
-          <p><strong>Location:</strong> ${bookingData.location}</p>
           <br>
-          <p>We will review your request and contact you at this email or via phone (${bookingData.phone}) shortly to finalize details.</p>
+          <p>We will contact you shortly to finalize details.</p>
           <p>Best Regards,<br>Smith Studio Team</p>
         </div>
       `
     };
 
-    // 2. Email to Admin (Notification)
+    // 2. Email to Admin
     const adminMailOptions = {
       from: `"Smith Studio System" <${process.env.EMAIL_USER}>`,
       to: process.env.ADMIN_EMAIL,
@@ -48,26 +44,22 @@ const sendBookingEmails = async (bookingData) => {
       html: `
         <div style="font-family: Arial, sans-serif;">
           <h2>New Booking Alert 🔔</h2>
-          <ul>
-            <li><strong>Client:</strong> ${bookingData.name}</li>
-            <li><strong>Service:</strong> ${bookingData.service}</li>
-            <li><strong>Date:</strong> ${bookingData.date}</li>
-            <li><strong>Phone:</strong> ${bookingData.phone}</li>
-            <li><strong>Email:</strong> ${bookingData.email}</li>
-            <li><strong>Location:</strong> ${bookingData.location}</li>
-            <li><strong>Details:</strong> ${bookingData.details}</li>
-          </ul>
+          <p><strong>Client:</strong> ${bookingData.name}</p>
+          <p><strong>Service:</strong> ${bookingData.service}</p>
+          <p><strong>Date:</strong> ${bookingData.date}</p>
+          <p><strong>Phone:</strong> ${bookingData.phone}</p>
+          <p><strong>Details:</strong> ${bookingData.details}</p>
         </div>
       `
     };
 
-    console.log("Attempting to send emails...");
     await transporter.sendMail(userMailOptions);
     await transporter.sendMail(adminMailOptions);
-    console.log("✅ Emails sent successfully.");
+    console.log("✅ Emails sent successfully!");
 
   } catch (error) {
-    console.error("❌ Email Error:", error.message);
+    // This ensures your Booking is saved even if email fails
+    console.error("❌ Email Failed (Port 465), but Booking Saved:", error.message);
   }
 };
 
