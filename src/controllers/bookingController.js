@@ -20,7 +20,7 @@ const createBooking = async (req, res) => {
 
     // 2. Send Emails (Admin + User)
     // We don't await this so the frontend gets a fast response
-    sendBookingEmails(booking);
+  // sendBookingEmails(booking);
 
     res.status(201).json(booking);
   } catch (error) {
